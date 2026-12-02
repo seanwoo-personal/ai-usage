@@ -165,10 +165,15 @@ struct MCPServer {
 
     func serve() {
         setvbuf(stdout, nil, _IOLBF, 0)
-        while let line = readLine(strippingNewline: true) {
-            guard let reply = handle(line) else { continue }
-            FileHandle.standardOutput.write(Data((reply + "\n").utf8))
-        }
+        // A CLI has no AppKit event loop to drain Foundation's temporary objects.
+        // Keep the pool inside the loop so long-lived polling stays bounded.
+        while autoreleasepool(invoking: { () -> Bool in
+            guard let line = readLine(strippingNewline: true) else { return false }
+            if let reply = handle(line) {
+                FileHandle.standardOutput.write(Data((reply + "\n").utf8))
+            }
+            return true
+        }) {}
     }
 
     static let tools: [[String: Any]] = [
