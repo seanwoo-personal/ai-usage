@@ -13,7 +13,7 @@ serde_json = "1"
 chrono = "0.4"
 objc2 = "0.6"
 objc2-foundation = "0.3"
-objc2-app-kit = { version="0.3", default-features=false, features=["std","libc","NSAppearance","objc2-core-foundation","NSCell","NSButtonCell","NSBitmapImageRep","NSImageRep","NSAlert","NSPasteboardItem","NSApplication","NSWindow","NSView","NSControl","NSButton","NSTextField","NSStatusItem","NSStatusBar","NSStatusBarButton","NSPopover","NSViewController","NSResponder","NSRunningApplication","NSPanel","NSSecureTextField","NSPasteboard","NSEvent","NSMenu","NSMenuItem","NSWorkspace","NSColor","NSFont","NSImage","NSScrollView","NSTextView","NSText","NSGraphics","NSScreen","NSPopUpButton","block2"] }
+objc2-app-kit = { version="0.3", default-features=false, features=["std","libc","NSAppearance","objc2-core-foundation","NSCell","NSButtonCell","NSBitmapImageRep","NSImageRep","NSAlert","NSPasteboardItem","NSApplication","NSWindow","NSView","NSControl","NSButton","NSTextField","NSStatusItem","NSStatusBar","NSStatusBarButton","NSPopover","NSViewController","NSResponder","NSRunningApplication","NSPanel","NSSecureTextField","NSPasteboard","NSEvent","NSMenu","NSMenuItem","NSWorkspace","NSColor","NSFont","NSImage","NSScrollView","NSTextView","NSText","NSGraphics","NSGraphicsContext","NSScreen","NSPopUpButton","block2"] }
 block2 = "0.6"
 objc2-web-kit = {version="0.3", default-features=false, features=["std","objc2-app-kit","objc2-core-foundation","block2","WKContentWorld","WKFrameInfo","WKNavigation","WKNavigationAction","WKNavigationDelegate","WKUIDelegate","WKWebView","WKWebViewConfiguration","WKWebsiteDataStore","WKWebsiteDataRecord","WKWindowFeatures"]}
 security-framework = "3"

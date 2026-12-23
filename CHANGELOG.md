@@ -6,6 +6,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Rust preview
+- Menu bar: usage and system readings are now one item in a fixed order (CPU, GPU, RAM, SSD, temperature, network, Claude/Codex), so other apps' icons can no longer sit between them. Clicking a reading still opens its own details; the readings can no longer be ⌘-dragged separately.
 - Build AI Usage with Rust and AppKit. Keep the Swift implementation as a regression reference.
 - Combine Claude and Codex quotas, Mac status and Korean streaming translation. Reuse the translator Keychain item, shortcut and monthly history.
 - Retain schema v1, half-second status writes, stdio MCP and the pinned installer. Add isolated UI and rollback checks.

@@ -51,7 +51,7 @@ This branch is unreleased. The public installer below downloads the existing rel
 - **Respects rate limits**: honours the server's `Retry-After` and never hammers the API.
 - **Updates itself**: checks once a day; one click installs the new version with the same checks as a fresh install.
 - **Readable by AI tools**: a read-only `status` command and MCP server built into the app, so an AI can watch several Macs over SSH. See [below](#use-with-ai-tools-and-scripts-mcp).
-- **System status too (optional)**: CPU, RAM, SSD and network speed in a second menu bar item, measured the same way as [Stats](https://github.com/exelban/stats). GPU and temperature can be added too. Click any of them for details: a short history chart, a breakdown and the busiest processes; efficiency/performance cores, fans and power, SSD health, all mounted disks, Wi-Fi signal and battery. CPU, GPU, RAM, SSD and temperature turn yellow or red when the Mac is under strain. Optionally, wired LAN and Wi-Fi are each checked for internet every minute, with response time. Off by default.
+- **System status too (optional)**: CPU, RAM, SSD and network speed in the same menu bar item, measured the same way as [Stats](https://github.com/exelban/stats). GPU and temperature can be added too. Click any of them for details: a short history chart, a breakdown and the busiest processes; efficiency/performance cores, fans and power, SSD health, all mounted disks, Wi-Fi signal and battery. CPU, GPU, RAM, SSD and temperature turn yellow or red when the Mac is under strain. Optionally, wired LAN and Wi-Fi are each checked for internet every minute, with response time. Off by default.
 - **Small and private**: no account, no analytics, no server of its own.
 
 ## Install

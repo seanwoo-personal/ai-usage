@@ -194,13 +194,13 @@ fn size_with(s: &str, a: &AnyObject) -> NSSize {
 /// StatusImage.render: the Claude / Codex item.
 pub fn status_image(blocks: &[Block], dark: bool) -> R<NSImage> {
     let h = 22.;
+    let ink = if dark { NSColor::whiteColor() } else { NSColor::blackColor() };
     if blocks.is_empty() {
         if let Some(img) = symbol("gauge.with.dots.needle.33percent", 13., 0.) {
-            img.setTemplate(true);
-            return img;
+            let size = img.size();
+            return tinted(&img, &ink.into(), size);
         }
     }
-    let ink = if dark { NSColor::whiteColor() } else { NSColor::blackColor() };
     let top_a = attrs(&mono(9., SEMIBOLD), &ink);
     let bottom_a = attrs(&mono(11., SEMIBOLD), &ink);
     let equal_a = attrs(&mono(9.5, SEMIBOLD), &ink);
@@ -288,6 +288,26 @@ pub fn system_image(label: &str, value: &str, net: Option<(String, String)>, ale
         draw_at(&top, &ta, 1., if is_net { 10.5 } else { 11. });
         draw_at(&bottom, &ba, 1., if is_net { 0. } else { -0.5 });
     })
+}
+
+/// Joins the parts into the one menu bar image; also returns each part's tag, x and width.
+pub fn strip(images: Vec<(isize, R<NSImage>)>) -> (R<NSImage>, Vec<(isize, f64, f64)>) {
+    let (gap, h) = (12., 22.);
+    let mut x = 0.;
+    let mut parts = vec![];
+    for (tag, img) in &images {
+        let w = img.size().width;
+        parts.push((*tag, x, w));
+        x += w + gap;
+    }
+    let at = parts.clone();
+    let joined = image((x - gap).max(1.), h, move || {
+        for ((_, img), (_, x, w)) in images.iter().zip(&at) {
+            let ih = img.size().height;
+            img.drawInRect(NSRect::new(NSPoint::new(*x, (h - ih) / 2.), NSSize::new(*w, ih)));
+        }
+    });
+    (joined, parts)
 }
 
 /// Whether the menu bar behind `view` is dark.

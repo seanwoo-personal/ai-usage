@@ -31,6 +31,13 @@ fn metric_index(tag: isize) -> usize {
         tag as usize - 1
     }
 }
+/// Menu bar parts from left to right, as popover tags: CPU, GPU, RAM, SSD, temperature, network, usage.
+const BAR: [isize; 7] = [1, 25, 2, 3, 26, 4, 0];
+/// The part under `x`, or the nearest one when `x` falls in a gap or the padding.
+fn part_at(parts: &[(isize, f64, f64)], x: f64) -> Option<(isize, f64, f64)> {
+    let away = |&(_, left, width): &(isize, f64, f64)| (left - x).max(x - left - width).max(0.);
+    parts.iter().copied().min_by(|a, b| away(a).total_cmp(&away(b)))
+}
 fn hotkey() {
     TRANSLATE.store(true, Ordering::Release)
 }
@@ -149,7 +156,7 @@ define_class!(
  fn press(&self,b:&NSControl){guarded(||{
  // Pickers report their choice; buttons and menu bar items report -1.
  let value:isize=unsafe{if b.isKindOfClass(objc2::class!(NSSegmentedControl)){msg_send![b,selectedSegment]}else if b.isKindOfClass(objc2::class!(NSPopUpButton)){msg_send![b,indexOfSelectedItem]}else{-1}};
- with_ui(|u|{u.value=value;u.press(self,b.tag())})});}
+ with_ui(|u|{u.value=value;let tag=if b.isKindOfClass(objc2::class!(NSStatusBarButton)){u.clicked_part(b)}else{b.tag()};u.press(self,tag)})});}
  #[unsafe(method(wake:))]
  fn wake(&self,_:&NSNotification){guarded(||with_ui(|u|u.wake()));}
  #[unsafe(method(display:))]
@@ -203,13 +210,16 @@ struct Ui {
     interval: i64,
     usage: Usage,
     shared: Arc<Mutex<Shared>>,
-    items: Vec<R<NSStatusItem>>,
+    /// One item for everything: macOS lets other apps' icons in between separate items.
+    item: R<NSStatusItem>,
+    /// Shown parts: popover tag, x and width in the item's image.
+    parts: Vec<(isize, f64, f64)>,
     pop: R<NSPopover>,
     view: R<look::Canvas>,
     /// Control signatures of the shown page; controls are rebuilt only when these change.
     ctl_sigs: Vec<String>,
-    /// What each menu bar button shows, so an unchanged image isn't set again.
-    bar_keys: Vec<String>,
+    /// What the menu bar item shows, so an unchanged image isn't set again.
+    bar_key: String,
     show_settings: bool,
     /// Test renders only: lay out the connect panels as if nothing were connected.
     preview_unconnected: bool,
@@ -473,11 +483,12 @@ impl Ui {
             interval,
             usage,
             shared,
-            items: vec![],
+            item: NSStatusBar::systemStatusBar().statusItemWithLength(-1.),
+            parts: vec![],
             pop,
             view,
             ctl_sigs: vec![],
-            bar_keys: vec![],
+            bar_key: String::new(),
             show_settings: false,
             preview_unconnected: false,
             preview_settings_only: false,
@@ -522,34 +533,32 @@ impl Ui {
         ui
     }
     fn bars(&mut self, d: &Delegate) {
-        let bar = NSStatusBar::systemStatusBar();
-        for item in self.items.drain(..) {
-            bar.removeStatusItem(&item)
+        if !self.fake {
+            self.item.setAutosaveName(Some(&s("AIUsage.usage")))
         }
-        for i in 0..7 {
-            let item = bar.statusItemWithLength(-1.);
-            if !self.fake {
-                let name = if i == 0 {
-                    "AIUsage.usage".into()
-                } else {
-                    format!("AIUsage.system.{}", KEYS[i - 1])
-                };
-                item.setAutosaveName(Some(&s(&name)))
+        self.item.setVisible(true);
+        if let Some(b) = self.item.button(mt()) {
+            unsafe {
+                b.setTarget(Some(d));
+                b.setAction(Some(sel!(press:)))
             }
-            item.setVisible(i == 0 || self.system && self.metrics[i - 1]);
-            if let Some(b) = item.button(mt()) {
-                b.setTag(match i {
-                    5 => 25,
-                    6 => 26,
-                    _ => i as isize,
-                });
-                unsafe {
-                    b.setTarget(Some(d));
-                    b.setAction(Some(sel!(press:)))
-                }
-            }
-            self.items.push(item);
         }
+    }
+    /// A part's frame in the button, which centres the image.
+    fn part_rect(&self, b: &NSView, (_, x, w): (isize, f64, f64)) -> NSRect {
+        let bounds = b.bounds();
+        let image = self.parts.last().map_or(0., |p| p.1 + p.2);
+        rect((bounds.size.width - image) / 2. + x, bounds.origin.y, w, bounds.size.height)
+    }
+    /// The part that was clicked. Without a mouse event (VoiceOver, keyboard) it is the usage part.
+    fn clicked_part(&self, b: &NSView) -> isize {
+        let Some(e) = NSApplication::sharedApplication(mt()).currentEvent() else { return 0 };
+        if ![NSEventType::LeftMouseDown, NSEventType::LeftMouseUp].contains(&e.r#type()) {
+            return 0;
+        }
+        let x = b.convertPoint_fromView(e.locationInWindow(), None).x;
+        let left = self.part_rect(b, (0, 0., 0.)).origin.x;
+        part_at(&self.parts, x - left).map_or(0, |p| p.0)
     }
     fn layout(&mut self, d: &Delegate) {
         let k = self.ko;
@@ -668,51 +677,65 @@ impl Ui {
         };
         let sys = &snap["system"];
         let blocks = self.blocks(&ai);
-        for (i, item) in self.items.iter().enumerate() {
-            let Some(b) = item.button(mt()) else { continue };
-            if i > 0 && (!self.system || !self.metrics[i - 1]) {
-                continue;
-            }
-            let dark = look::is_dark(&b);
-            if self.fake && !self.test && i == 0 {
+        if let Some(b) = self.item.button(mt()) {
+            if self.fake && !self.test {
                 if b.title().to_string() != "AI 시험" {
                     b.setTitle(&s("AI 시험"))
                 }
-                continue;
-            }
-            let (key, tip) = if i == 0 {
-                let rows: Vec<String> = blocks.iter().map(|x| format!("{} {} · {}", ["Claude", "Codex"][x.provider], x.bottom, x.top)).collect();
-                (format!("{blocks:?}{dark}"), rows.join("\n"))
             } else {
-                let (label, value, net, level) = self.metric_view(sys, i - 1);
-                let tip = match &net {
-                    Some((up, down)) => format!("↑ {up}  ↓ {down}"),
-                    None => format!("{label} {value}"),
-                };
-                (format!("{label}{value}{net:?}{level}{}{dark}", self.colors), tip)
-            };
-            if self.bar_keys.get(i) == Some(&key) {
-                continue;
+                self.render_bar(&b, sys, &blocks);
             }
-            let image = if i == 0 {
-                look::status_image(&blocks, dark)
-            } else {
-                let (label, value, net, level) = self.metric_view(sys, i - 1);
-                let alert = if self.colors { level.as_str().and_then(|l| look::alert_color(l, dark)) } else { None };
-                look::system_image(&label, &value, net, alert, dark)
-            };
-            b.setTitle(&s(""));
-            b.setImagePosition(NSCellImagePosition::ImageOnly);
-            b.setImage(Some(&image));
-            b.setToolTip(Some(&s(&tip)));
-            if self.bar_keys.len() <= i {
-                self.bar_keys.resize(i + 1, String::new())
-            }
-            self.bar_keys[i] = key;
         }
         if self.pop.isShown() || self.test {
             self.build(d);
         }
+    }
+    fn render_bar(&mut self, b: &NSStatusBarButton, sys: &Value, blocks: &[look::Block]) {
+        let dark = look::is_dark(b);
+        let mut key = format!("{blocks:?}{dark}{}", self.colors);
+        let mut tips = vec![];
+        let mut shown = vec![];
+        for tag in BAR {
+            if tag == 0 {
+                tips.extend(blocks.iter().map(|x| format!("{} {} · {}", ["Claude", "Codex"][x.provider], x.bottom, x.top)));
+                shown.push((tag, None));
+                continue;
+            }
+            let i = metric_index(tag);
+            if !self.system || !self.metrics[i] {
+                continue;
+            }
+            let view = self.metric_view(sys, i);
+            key += &format!("{tag}{view:?}");
+            tips.push(match &view.2 {
+                Some((up, down)) => format!("↑ {up}  ↓ {down}"),
+                None => format!("{} {}", view.0, view.1),
+            });
+            shown.push((tag, Some(view)));
+        }
+        if self.bar_key == key {
+            return;
+        }
+        let images: Vec<_> = shown
+            .into_iter()
+            .map(|(tag, view)| {
+                let image = match view {
+                    None => look::status_image(blocks, dark),
+                    Some((label, value, net, level)) => {
+                        let alert = if self.colors { level.as_str().and_then(|l| look::alert_color(l, dark)) } else { None };
+                        look::system_image(&label, &value, net, alert, dark)
+                    }
+                };
+                (tag, image)
+            })
+            .collect();
+        let (image, parts) = look::strip(images);
+        b.setTitle(&s(""));
+        b.setImagePosition(NSCellImagePosition::ImageOnly);
+        b.setImage(Some(&image));
+        b.setToolTip(Some(&s(&tips.join("\n"))));
+        self.parts = parts;
+        self.bar_key = key;
     }
     fn press(&mut self, d: &Delegate, tag: isize) {
         let k = self.ko;
@@ -728,7 +751,7 @@ impl Ui {
                     self.pop.close();
                     return;
                 }
-                // Another item's popover closes first so the new one opens under its own item.
+                // Another part's popover closes first so the new one opens under its own part.
                 if self.pop.isShown() {
                     self.pop.close();
                 }
@@ -740,24 +763,15 @@ impl Ui {
                 }
                 self.usage.refresh_if_stale();
                 self.layout(d);
-                let index = if tag >= 25 {
-                    tag as usize - 20
-                } else {
-                    tag as usize
-                };
-                let anchor = self
-                    .items
-                    .get(index)
-                    .or(self.items.first())
-                    .and_then(|item| item.button(mt()));
-                if let (false, Some(b)) = (self.pop.isShown(), anchor) {
+                let part = self.parts.iter().copied().find(|p| p.0 == tag).or(self.parts.last().copied());
+                if let (false, Some(b)) = (self.pop.isShown(), self.item.button(mt())) {
                     // As the Swift app: active, so pickers and default buttons show the accent colour.
                     if !self.fake {
                         #[allow(deprecated)]
                         NSApplication::sharedApplication(mt()).activateIgnoringOtherApps(true);
                     }
                     self.pop.showRelativeToRect_ofView_preferredEdge(
-                        b.bounds(),
+                        part.map_or(b.bounds(), |p| self.part_rect(&b, p)),
                         &b,
                         NSRectEdge::MinY,
                     );
@@ -808,7 +822,6 @@ impl Ui {
             50..=55 => {
                 let i = tag as usize - 50;
                 self.metrics[i] = !self.metrics[i];
-                self.items[i + 1].setVisible(self.system && self.metrics[i]);
                 if let Some(p) = prefs {
                     let list: Vec<_> = KEYS
                         .iter()
@@ -867,9 +880,6 @@ impl Ui {
             9 => {
                 self.system = !self.system;
                 flag("showSystem", self.system);
-                for i in 0..6 {
-                    self.items[i + 1].setVisible(self.system && self.metrics[i]);
-                }
             }
             10 => {
                 self.share = !self.share;
@@ -1457,6 +1467,21 @@ fn render_all(u: &mut Ui, d: &Delegate, dir: &Path) {
     u.close();
     u.layout(d);
 }
+/// Sends this app a mouse click on one part of the item; the real pointer doesn't move.
+fn click_part(u: &Ui, tag: isize) {
+    let b = u.item.button(mt()).unwrap();
+    let r = u.part_rect(&b, *u.parts.iter().find(|p| p.0 == tag).unwrap());
+    let centre = NSPoint::new(r.origin.x + r.size.width / 2., r.origin.y + r.size.height / 2.);
+    let at = b.convertPoint_toView(centre, None);
+    let app = NSApplication::sharedApplication(mt());
+    for kind in [NSEventType::LeftMouseDown, NSEventType::LeftMouseUp] {
+        let time = NSProcessInfo::processInfo().systemUptime();
+        let e = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+            kind, at, NSEventModifierFlags::empty(), time, b.window().unwrap().windowNumber(), None, 0, 1, 1.,
+        );
+        app.postEvent_atStart(&e.unwrap(), false);
+    }
+}
 fn exercise(d: &Delegate) {
     let mut click: Option<R<NSButton>> = None;
     let mut simulate_wake = false;
@@ -1484,7 +1509,8 @@ fn exercise(d: &Delegate) {
                     return;
                 }
                 // The item is an image now; its tooltip carries the same text.
-                assert!(u.items[0]
+                assert_eq!(u.parts.iter().map(|p| p.0).collect::<Vec<_>>(), BAR);
+                assert!(u.item
                     .button(mt())
                     .unwrap()
                     .toolTip()
@@ -1550,7 +1576,7 @@ fn exercise(d: &Delegate) {
                 capture(&u.view, "cpu.png");
                 2
             }
-            // Every other detail popover, opened from its own menu bar item.
+            // Every other detail popover, opened from its own part of the menu bar item.
             9 => {
                 assert_eq!(u.page, 2);
                 3
@@ -1617,9 +1643,11 @@ fn exercise(d: &Delegate) {
         u.step += 1;
         LAST.set(Some(Instant::now()));
         if tag >= 0 {
-            click = Some(if tag < 5 || (25..=26).contains(&tag) {
-                u.items[if tag >= 25 { tag as usize - 20 } else { tag as usize }].button(mt()).unwrap().into_super()
-            } else if tag == 31 {
+            if BAR.contains(&tag) {
+                click_part(u, tag);
+                return;
+            }
+            click = Some(if tag == 31 {
                 u.copy.clone()
             } else if (80..=83).contains(&tag) {
                 u.guide_bar.viewWithTag(tag).unwrap().downcast::<NSButton>().unwrap()
@@ -1708,6 +1736,14 @@ mod tests {
         sample_once(&idle, &dir.join("idle.json"), &mut |_, _| unreachable!());
         assert!(!dir.join("idle.json").exists());
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn clicks_open_the_part_under_the_pointer() {
+        let parts = [(1, 0., 30.), (25, 42., 30.), (0, 84., 100.)];
+        let tag = |x| part_at(&parts, x).unwrap().0;
+        assert_eq!([-5., 15., 35., 37., 57., 90., 500.].map(tag), [1, 1, 1, 25, 25, 0, 0]);
+        assert!(part_at(&[], 1.).is_none());
     }
 
     #[test]
