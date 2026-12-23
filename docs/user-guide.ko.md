@@ -1,3 +1,17 @@
+## Rust 통합 앱 시험 안내
+
+이 브랜치는 배포 전입니다. 아래 공개 설치 명령은 기존 릴리스를 받습니다. 설치된 앱을 지우거나 덮어쓰지 마세요.
+
+- 메뉴 막대의 AI Usage → 설정 → 계정 연결에서 Claude와 Codex를 각각 선택합니다. CLI는 해당 도구가 관리하는 로그인을 읽습니다. 웹 로그인은 시스템 WebKit을 그때 열고 조회할 때 다시 사용합니다. CLI 토큰을 갱신하거나 삭제하지 않습니다.
+- 막대는 사용량, 세로 눈금은 같은 속도로 썼을 때의 기준입니다. 설정에서 남은 양과 사용한 양을 바꿀 수 있습니다. 메뉴 막대 항목 선택에서 주간, 5시간, 둘 다를 고릅니다.
+- Mac 메뉴 막대를 켜고 CPU, RAM, SSD, 네트워크, GPU, 온도 중 원하는 항목을 선택합니다. 각 항목을 누르면 최근 기록과 상세 값이 보입니다. 상태 파일 공유를 끄면 저장 파일이 삭제되고 외부 조회에서 AI 사용량을 볼 수 없습니다. 회선 확인을 켜면 1분마다 Apple에 접속합니다.
+- 번역 전 Quick Translator를 종료합니다. 설정에서 Anthropic API key를 보안 입력란에 저장합니다. 환경변수 `ANTHROPIC_API_KEY`가 우선이며 기존 키체인 항목을 함께 사용합니다. 평문 파일은 읽지 않습니다. 이전 단축키와 모델 설정은 바꾸기 전까지 기존 설정을 읽습니다. 월 기록은 첫 번역 성공 때 가져오며 원본을 유지합니다.
+- 선택한 글에 ⌃⌥T를 누릅니다. 자동 선택과 fn 없는 F4에는 손쉬운 사용 권한이 필요합니다. 권한 또는 선택한 글이 없으면 클립보드 글을 사용합니다. **번역할 글은 Anthropic으로 전송되며 요금이 발생합니다.** 민감한 글은 보내지 마세요. 한 번에 UTF-8 99,000바이트까지 받습니다. 번역문 복사로 복사하고 Esc 또는 바깥 클릭으로 닫습니다.
+- 기본 모델은 Haiku 5.5이며 설정에서 Sonnet 5.5로 바꿉니다. 창 아래의 비용과 설정의 월 누계는 추정치입니다. [공식 요금](https://platform.claude.com/docs/en/about-claude/pricing)을 확인하세요.
+- 개발 검사는 Rust stable, Xcode Command Line Tools, Python 3.9 이상으로 `make check`를 실행합니다. `LOCAL_PREVIEW=1 make package`는 현재 Mac용 앱을 만듭니다. 실계정 없이 보려면 `python3 scripts/ai_usage_e2e.py "target/preview/AI Usage.app/Contents/MacOS/AIUsage"`를 실행합니다. 배포용 빌드에는 Apple Silicon과 Intel Rust 대상이 모두 필요합니다.
+
+### 기존 공개 버전 안내
+
 <p align="center">
   <img src="images/icon.png" width="128" alt="AI Usage 아이콘">
 </p>

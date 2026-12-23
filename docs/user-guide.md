@@ -1,3 +1,17 @@
+## Testing the Rust integration
+
+This branch is unreleased. The public installer below downloads the existing release. Keep the installed apps intact.
+
+- Open AI Usage → Settings → Accounts. Choose a CLI or a web login separately for Claude and Codex. CLI credentials are read-only. Web sign-in and web account checks use temporary system WebKit views.
+- Bars show quota and ticks show the even-use reference. Switch between remaining and used quota, then choose weekly, five-hour or both in menu bar options.
+- Enable the Mac menu bar and choose CPU, RAM, SSD, network, GPU or temperature. Select a metric to inspect its history and details. Disabling status sharing removes the saved file and makes AI usage unavailable to readers. Optional connectivity checks contact Apple once a minute.
+- Quit Quick Translator before translating. Save your Anthropic API key in Settings. The app prefers `ANTHROPIC_API_KEY`, then the existing Keychain item. It does not read plaintext key files. Existing shortcut and model preferences are read until changed. The first successful translation imports monthly totals without deleting the original.
+- Select text and press ⌃⌥T. Accessibility access enables selection capture and F4 without fn. Without access or a selection, the app uses clipboard text. **Text goes to Anthropic and may incur charges.** Avoid sensitive content. Limit each request to 99,000 UTF-8 bytes. Copy the translation or dismiss with Escape or an outside click.
+- Haiku 5.5 is the default. Switch to Sonnet 5.5 in Settings. The window and monthly totals show estimates. See [Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing).
+- Run `make check` with stable Rust, Xcode Command Line Tools and Python 3.9+. Use `LOCAL_PREVIEW=1 make package` for the current architecture and `python3 scripts/ai_usage_e2e.py "target/preview/AI Usage.app/Contents/MacOS/AIUsage"` for isolated testing. Universal builds require both Darwin Rust targets.
+
+### Existing public release
+
 <p align="center">
   <img src="images/icon.png" width="128" alt="AI Usage icon">
 </p>

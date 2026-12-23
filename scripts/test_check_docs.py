@@ -6,6 +6,12 @@ from check_docs import validate
 
 
 class DocumentationTests(unittest.TestCase):
+    def test_rust_navigation(self):
+        files = {'CLAUDE.md': '', 'src/main.rs': '', 'src/README.md': ''}
+        self.assertTrue(self.check_fixture(files))
+        files['CLAUDE.md'] = '[Rust](src/README.md)'
+        self.assertEqual([], self.check_fixture(files))
+
     def check_fixture(self, files):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

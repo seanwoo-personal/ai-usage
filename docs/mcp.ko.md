@@ -16,7 +16,7 @@ flowchart LR
         AI["AI 도구<br/>Claude Code · Codex 등"]
     end
     subgraph MacA["Mac 한 대 (예: m1)"]
-        App["AI Usage 앱<br/>5초마다 측정"] -->|저장| File[("상태 파일<br/>본인만 읽기 가능")]
+        App["AI Usage 앱<br/>0.5초마다 측정"] -->|저장| File[("상태 파일<br/>본인만 읽기 가능")]
         MCP["AIUsage mcp<br/>읽기 전용"] -->|읽기| File
     end
     subgraph MacB["다른 Mac (예: m5)"]
@@ -27,7 +27,7 @@ flowchart LR
     AI -->|"SSH 접속 후 실행"| MCP2
 ```
 
-- **각 Mac의 AI Usage 앱**은 자기 Mac의 값만 5초마다 측정해서 파일에 저장합니다. 다른 Mac에 보내거나 인터넷으로 올리지 않습니다.
+- **각 Mac의 AI Usage 앱**은 자기 Mac의 값만 0.5초마다 측정해서 파일에 저장합니다. 다른 Mac에 보내거나 인터넷으로 올리지 않습니다.
 - **AI 도구**는 SSH(Secure Shell, 다른 컴퓨터에 암호화해서 접속하는 방법)로 각 Mac에 들어가 `AIUsage mcp`를 실행하고, 그 프로그램에게 질문해서 값을 받아 갑니다.
 - 앱은 네트워크로 아무것도 열어 두지 않습니다. 누가 읽을 수 있는지는 이미 쓰고 있는 SSH 접속 권한으로 정해집니다.
 - 여러 Mac을 한 화면에 모아 보여 주거나 경고를 보내는 일은 AI 쪽이 합니다.
@@ -102,7 +102,7 @@ SSH 없이 실행 파일 경로와 `mcp`만 적으면 됩니다.
 | `get_ai_usage` | Claude/Codex 사용량만 돌려줍니다 | 없음 |
 | `get_top_processes` | CPU·메모리·디스크·네트워크를 많이 쓰는 프로세스 목록 | `by`: `cpu`·`memory`·`disk`·`network`(기본 cpu), `limit`: 1~30(기본 10) |
 
-결과는 JSON(JavaScript Object Notation, 이름과 값을 짝지어 적는 데이터 형식) 글자로 옵니다. 디스크 프로세스 목록은 1초, 네트워크 프로세스 목록은 macOS 기본 도구(`nettop`)로 약 5초 동안 재서 돌려주므로 조금 늦게 옵니다.
+결과는 JSON(JavaScript Object Notation, 이름과 값을 짝지어 적는 데이터 형식) 글자로 옵니다. 디스크 프로세스 목록은 1초, 네트워크 프로세스 목록은 macOS 기본 도구(`nettop`)로 약 5초 동안 측정해 돌려주므로 조금 늦게 옵니다.
 
 ### 상태 단계
 
@@ -118,7 +118,7 @@ SSH 없이 실행 파일 경로와 `mcp`만 적으면 됩니다.
 | 온도(`sensors.level`) | 85°C 이상 | 95°C 이상 | CPU에서 가장 뜨거운 센서. Apple Silicon은 95°C 근처에서 스스로 속도를 낮춥니다 |
 | SSD 건강(`drives[].level`) | 정해진 수명의 80% 이상 사용, 또는 미디어 오류 발생 | 드라이브가 위험 경고를 보냄, 예비 공간이 기준 아래, 또는 수명 100% 사용 | 드라이브가 스스로 보고하는 SMART(Self-Monitoring, Analysis and Reporting Technology, 저장 장치 자가 진단) 정보 |
 
-`usage_percent`는 방금 1초 값이고 `level`은 5초 평균이라, CPU가 65%인데 주의로 나오는 것처럼 잠깐 어긋날 수 있습니다.
+`usage_percent`는 최근 측정값이고 `level`은 5초 평균이라, CPU가 65%인데 주의로 나오는 것처럼 잠깐 어긋날 수 있습니다.
 
 ### 주요 값
 
@@ -166,7 +166,7 @@ SSH 없이 실행 파일 경로와 `mcp`만 적으면 됩니다.
 - 초기화 시간이 지난 구간은 앱 화면과 같이 사용량 0, 초기화 시간 없음으로 나옵니다.
 - 시간은 모두 국제 표준시(UTC)로 적힌 ISO 8601 형식(`2026-10-03T13:45:10Z`)입니다.
 - 크기는 바이트, 속도는 초당 바이트, 비율은 0~100입니다. 비율은 소수 첫째 자리까지 반올림합니다.
-- `include_history`를 켜면 `system.history`에 `interval_seconds` 간격의 최근 기록(CPU·메모리·디스크 읽기/쓰기·내려받기/올리기)이 붙습니다. 메뉴 막대에 시스템 항목을 띄운 Mac은 1초, 아니면 5초 간격입니다.
+- `include_history`를 켜면 `system.history`에 `interval_seconds` 간격의 최근 기록(CPU·메모리·디스크 읽기/쓰기·내려받기/올리기)이 붙습니다. 공유가 켜져 있으면 메뉴 막대 표시와 관계없이 0.5초 간격입니다.
 - 1.6.0부터 하드웨어 항목이 붙습니다. 그 Mac에 없는 장치는 빠집니다.
   - `system.cpu.core_types`: `cores_percent` 각 코어가 속한 무리(macOS가 붙인 이름 그대로 `efficiency` 효율, `performance` 성능, `super` 슈퍼 등), `core_groups`: 무리별 `kind`, `count`, `usage_percent`(빠른 무리부터, Apple Silicon).
   - `system.gpu`: `model`, `cores`, `utilization_percent`, `renderer_percent`, `tiler_percent`, `memory_in_use_bytes`, `level`.

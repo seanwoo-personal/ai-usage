@@ -11,6 +11,8 @@ Use `make docs` from the repository root to validate links.
 
 ## Dependencies / reasons
 
+- [Rust and AppKit](rust-appkit.md) for the unified menu bar preview.
+
 - [Stable app identity](identity.md): packaging, settings, WebKit and login item ownership.
 - [Read-only CLI credentials](credentials.md): provider cache and disconnect boundaries.
 - [One verified installer](updates.md): command-line installation and in-app update share checks.

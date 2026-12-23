@@ -13,7 +13,7 @@ from urllib.parse import unquote, urlsplit
 
 LINK = re.compile(r'!?\[[^\]\n]+\]\((<[^>]+>|[^\s)]+)(?:\s+"[^"]*")?\)')
 HTML_LINK = re.compile(r'<(?:a|img)\b[^>]*?\b(?:href|src)=["\']([^"\']+)["\']', re.IGNORECASE)
-CODE = {'.swift', '.py', '.sh'}
+CODE = {'.rs', '.swift', '.py', '.sh'}
 GUIDES = ('AGENTS.md', 'CLAUDE.md', 'README.md')
 
 

@@ -9,9 +9,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 APP="AI Usage"          # display / bundle name
-EXE=AIUsage             # executable (SwiftPM product)
+EXE=AIUsage             # executable (Rust product)
 AUTHOR="Sean"
-VERSION="${VERSION:-1.0.0}"
+VERSION="${VERSION:-2.0.0}"
 # The bundle ID is the app's identity: settings, the Keychain/WebKit data and the login item all hang
 # off it. It is fixed on purpose — an earlier build shipped as com.usagebar.app and left a second
 # identity (orphaned preferences, caches and a login item) behind.
@@ -26,17 +26,26 @@ DIST=dist
 APPDIR="$DIST/$APP.app"
 SLUG="AI-Usage"
 
-echo "▸ Building (arm64 + x86_64)…"
-swift build -c release --triple arm64-apple-macosx13.0
-swift build -c release --triple x86_64-apple-macosx13.0
-
-rm -rf "$DIST" && mkdir -p "$APPDIR/Contents/MacOS" "$APPDIR/Contents/Resources"
-lipo -create -output "$APPDIR/Contents/MacOS/$EXE" \
-  ".build/arm64-apple-macosx/release/$EXE" ".build/x86_64-apple-macosx/release/$EXE"
+export MACOSX_DEPLOYMENT_TARGET=13.0 AIUSAGE_BUILD_VERSION="$VERSION"
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
+if [[ "${LOCAL_PREVIEW:-0}" == 1 ]]; then
+  DIST=target/preview
+  APPDIR="$DIST/$APP.app"
+  cargo build --release --locked
+  mkdir -p "$APPDIR/Contents/MacOS" "$APPDIR/Contents/Resources"
+  cp target/release/AIUsage "$APPDIR/Contents/MacOS/$EXE"
+else
+  for arch in aarch64 x86_64; do
+    cargo build --release --locked --target "$arch-apple-darwin"
+  done
+  mkdir -p "$APPDIR/Contents/MacOS" "$APPDIR/Contents/Resources"
+  lipo -create -output "$APPDIR/Contents/MacOS/$EXE" \
+    "target/aarch64-apple-darwin/release/$EXE" "target/x86_64-apple-darwin/release/$EXE"
+fi
 
 echo "▸ Icon…"
 ICONSET="$(mktemp -d)/AppIcon.iconset"; mkdir -p "$ICONSET"
-swift scripts/make-icon.swift "$ICONSET/icon_512x512@2x.png"
+cp docs/images/icon.png "$ICONSET/icon_512x512@2x.png"
 for s in 16 32 128 256 512; do
   sips -z $s $s "$ICONSET/icon_512x512@2x.png" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
   sips -z $((s*2)) $((s*2)) "$ICONSET/icon_512x512@2x.png" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
@@ -56,6 +65,7 @@ cat > "$APPDIR/Contents/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>com.goqual.quicktranslate</string><key>CFBundleURLSchemes</key><array><string>quicktranslate</string></array></dict></array>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>© $(date +%Y) $AUTHOR</string>
@@ -75,6 +85,7 @@ else
   echo "  (임시 서명 + 강화된 런타임: 파일 무결성만 확인되고 개발자 신원은 증명되지 않아요. SIGN_IDENTITY 로 Developer ID 서명 가능)"
 fi
 codesign --verify --strict "$APPDIR"
+if [[ "${LOCAL_PREVIEW:-0}" == 1 ]]; then exit 0; fi
 
 # With a Developer ID: notarize the app itself and staple the ticket to it first, so the copy
 # inside the ZIP (which the installer uses) carries the ticket too. Not exercised yet (no account).

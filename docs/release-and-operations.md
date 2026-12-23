@@ -1,5 +1,12 @@
 # 배포·운영 절차
 
+## Rust preview transition
+
+Before any release, build both Darwin targets with the pinned Cargo.lock, verify signatures and notarization, test the packaged app in isolation and keep the approved Swift ZIP and its SHA-256. Run `scripts/ai_usage_upgrade_test.sh "/Applications/AI Usage.app" "dist/AI Usage.app"` with trusted bundles. This copies both versions to a temporary destination and verifies both swaps without quitting or opening installed apps.
+
+After approval, retain the same bundle ID and asset names so the Swift updater can install the pinned tag. Disable the old translator login item only with permission. For rollback, select the last approved Swift tag using the installer’s AIUSAGE_VERSION variable, verify the bundle and recheck status, MCP and dashboard updates. Re-enable the previous translator only after quitting the Rust app. The Swift app cannot merge newer translation totals back into Quick Translator. Retain both histories. Do not roll out automatically until migration and recovery have been observed on the intended machines.
+
+
 아래 명령은 모두 저장소 루트에서 실행한다. 실제 설치·게시 단계는 배포 작업에서만 수행한다.
 [작업 안내로 돌아가기](../CLAUDE.md)
 

@@ -3,3 +3,9 @@ dist/
 *.xcodeproj/
 .DS_Store
 CLAUDE.local.md
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/.hq/source_graph/graft/
+
+/target/
+/reports/

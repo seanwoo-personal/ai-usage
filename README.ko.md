@@ -1,5 +1,7 @@
 # AI Usage
 
+배포 전 Rust 통합 브랜치입니다. [가짜 계정으로 확인하는 방법](docs/user-guide.ko.md)을 먼저 읽으세요. 기존 안내는 공개 버전 기준입니다.
+
 Mac 메뉴 막대에서 Claude와 Codex의 남은 사용량과 초기화 시간을 확인합니다.
 
 [English](README.md) · [한국어 사용 안내](docs/user-guide.ko.md)

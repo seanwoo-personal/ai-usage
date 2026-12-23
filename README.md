@@ -1,3 +1,5 @@
+Unreleased Rust integration. Start with the [isolated test guide](docs/user-guide.md). Existing instructions below describe the public release.
+
 <p align="center">
   <img src="docs/images/icon.png" width="128" alt="AI Usage icon">
 </p>

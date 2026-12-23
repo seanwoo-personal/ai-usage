@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Rust preview
+- Build AI Usage with Rust and AppKit. Keep the Swift implementation as a regression reference.
+- Combine Claude and Codex quotas, Mac status and Korean streaming translation. Reuse the translator Keychain item, shortcut and monthly history.
+- Retain schema v1, half-second status writes, stdio MCP and the pinned installer. Add isolated UI and rollback checks.
+- The preview has no Developer ID signature or notarization. No release or automatic rollout has occurred.
+- Restore the 1.7.5 look in the Rust preview: two-line menu bar items with provider logos and colours, usage cards with bars and the even-pace tick, the footer "설정 · 사용 안내 · 종료" ("Settings · Guide · Quit"), inline settings, Stats-style detail popovers, the first-run guide (also from "사용 안내"), the new-version banner and loading spinners, the web login header, and the Quick Translator panel. "지금 번역 (⌃⌥T)" / "Translate now" moves into the settings' translation group; the update button reads "지금 확인" / "Check now" as in 1.7.5.
+
 ## [1.7.5] - 2026-12-02
 
 ### Fixed

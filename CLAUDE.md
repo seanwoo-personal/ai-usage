@@ -4,6 +4,8 @@ macOS 13+ 메뉴 막대 앱. SwiftPM과 Command Line Tools를 사용한다. 사�
 
 ## 책임과 진입점
 
+- [Rust 통합 앱](src/README.md)과 비교용 Swift 시험을 함께 관리합니다.
+
 - [앱 코드 안내](Sources/AGENTS.md): 상태·인증·파싱·화면 변경의 시작점.
 - [테스트 안내](Tests/AGENTS.md): 가짜 백엔드·시계·설정으로 회귀를 재현한다.
 - [스크립트 안내](scripts/AGENTS.md): 빌드·설치·문서 검증.
