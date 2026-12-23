@@ -1,6 +1,6 @@
 //! All Carbon registrations and run-loop sources are owned by the main thread.
 use super::{
-    capture::{CFRelease, Ref},
+    capture::{request_access, CFRelease, Ref},
     ensure_exclusive, legacy, tr, trusted,
 };
 use block2::RcBlock;
@@ -366,6 +366,11 @@ pub fn install_hotkey(on_press: fn()) -> Result<(), String> {
             }
         }
         center.press = Some(on_press);
+        // A bare F3 to F6 only reaches us with Accessibility access. Ask before any
+        // other access check: macOS drops a prompt that follows a silent check.
+        if center.key.special() {
+            request_access()
+        }
         ensure_exclusive()?;
         center.register(center.key)
     })

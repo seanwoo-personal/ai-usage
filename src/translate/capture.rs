@@ -1,8 +1,11 @@
 //! Prefer accessibility selection. Use a reversible copy only when that fails.
 use super::tr;
-use objc2::{rc::Retained, runtime::ProtocolObject};
+use objc2::{
+    rc::Retained,
+    runtime::{AnyObject, ProtocolObject},
+};
 use objc2_app_kit::{NSPasteboard, NSPasteboardItem, NSPasteboardTypeString, NSPasteboardWriting};
-use objc2_foundation::{NSArray, NSString};
+use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString};
 use std::{ffi::c_void, ptr::null_mut, sync::Mutex, thread::sleep, time::Duration};
 
 pub(super) type Ref = *mut c_void;
@@ -10,6 +13,7 @@ pub(super) type Ref = *mut c_void;
 #[link(name = "ApplicationServices", kind = "framework")]
 extern "C" {
     fn AXIsProcessTrusted() -> u8;
+    fn AXIsProcessTrustedWithOptions(options: Option<&NSDictionary<NSString, AnyObject>>) -> u8;
     fn AXUIElementCreateSystemWide() -> Ref;
     fn AXUIElementCopyAttributeValue(element: Ref, key: &NSString, result: *mut Ref) -> i32;
     fn AXUIElementCopyParameterizedAttributeValue(
@@ -32,6 +36,39 @@ extern "C" {
 
 pub fn trusted() -> bool {
     unsafe { AXIsProcessTrusted() != 0 }
+}
+
+/// A macOS 27.3 string constant. The app also runs on older systems, so it is looked up at run time.
+fn constant(name: &std::ffi::CStr) -> Option<Retained<NSString>> {
+    extern "C" {
+        fn dlsym(handle: Ref, name: *const std::ffi::c_char) -> *const *mut NSString;
+    }
+    // -2 is RTLD_DEFAULT. The symbol points to an immortal CFString.
+    unsafe {
+        let symbol = dlsym(-2isize as Ref, name.as_ptr());
+        symbol.as_ref().and_then(|s| Retained::retain(*s))
+    }
+}
+
+fn access_options() -> Retained<NSDictionary<NSString, AnyObject>> {
+    let prompt = NSString::from_str("AXTrustedCheckOptionPrompt");
+    let yes = NSNumber::new_bool(true);
+    let yes: &AnyObject = &yes;
+    // From 27.3 a prompt must name its targets. A key tap needs access to all apps.
+    if let (Some(target), Some(all)) = (
+        constant(c"kAXTrustedCheckOptionTargetBundleIdentifier"),
+        constant(c"kAXTrustedCheckTargetAllApplications"),
+    ) {
+        let all: &AnyObject = &all;
+        NSDictionary::from_slices(&[&*prompt, &*target], &[yes, all])
+    } else {
+        NSDictionary::from_slices(&[&*prompt], &[yes])
+    }
+}
+
+/// Without access, macOS asks the user and offers to open the right settings page.
+pub(super) fn request_access() {
+    unsafe { AXIsProcessTrustedWithOptions(Some(&access_options())) };
 }
 
 // Own one retain from each Create/Copy call, including early returns.
@@ -268,4 +305,15 @@ fn selection_access_and_restore() {
     restore_if_changed(1, 1, 1, || panic!()).unwrap();
     assert!(restore_if_changed(1, 2, 3, || panic!()).is_err());
     assert!(restore_if_changed(1, 2, 2, || false).is_err());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn access_request_names_all_apps_when_supported() {
+        let supported = constant(c"kAXTrustedCheckTargetAllApplications").is_some();
+        assert!(constant(c"kAXNoSuchConstant").is_none());
+        assert_eq!(access_options().count(), if supported { 2 } else { 1 });
+    }
 }

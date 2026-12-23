@@ -11,7 +11,7 @@ Use `make docs` from the repository root to validate links.
 
 ## Dependencies / reasons
 
-- [Rust and AppKit](rust-appkit.md) for the unified menu bar preview.
+- [Rust and AppKit](rust-appkit.md) for the unified menu bar app.
 
 - [Stable app identity](identity.md): packaging, settings, WebKit and login item ownership.
 - [Read-only CLI credentials](credentials.md): provider cache and disconnect boundaries.

@@ -10,7 +10,7 @@
 #   4. copies it next to the destination, then quits the running app and swaps; restores on failure
 #
 # Limits: the hash comes from the same GitHub release as the app, so it detects corrupted or
-# swapped-in-transit downloads, not a compromised release. The app is ad-hoc signed: the signature
+# swapped-in-transit downloads, not a compromised release. The app is self-signed: the signature
 # proves the files weren't changed after signing, not who made them (no Apple Developer ID yet).
 #
 # Test-only settings (ignored unless AIUSAGE_TEST_MODE=1):

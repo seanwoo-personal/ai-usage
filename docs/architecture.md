@@ -1,4 +1,4 @@
-# Rust preview
+# Architecture
 
 [AppKit entry](../src/main.rs) dispatches CLI requests before UI initialization. The menu polls [usage](../src/usage.rs) and [translation](../src/translate.rs) via channels. [Mac sampling](../src/mac.rs) writes the atomic snapshot separately. [Commands](../src/mac/commands.rs) consume it. [Updates](../src/update.rs) use the bundled installer. See the [decision](decisions/rust-appkit.md) and [test guide](../src/README.md).
 

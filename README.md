@@ -47,7 +47,7 @@ Unreleased Rust integration. Start with the [isolated test guide](docs/user-guid
 Requires macOS 13+ (Apple Silicon or Intel). Install, update, uninstall, privacy details and troubleshooting:
 [English user guide](docs/user-guide.md) · [한국어 사용 안내](docs/user-guide.ko.md).
 
-> AI Usage uses ad-hoc signing. The installer verifies integrity, not developer identity.
+> AI Usage is self-signed and not notarized by Apple. The installer verifies integrity, not developer identity.
 > Read the installation notes in the guide before installing.
 
 ## Build and contribute

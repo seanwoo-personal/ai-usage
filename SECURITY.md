@@ -21,6 +21,6 @@ than the official services or GitHub, bypass the installer's checks, or run code
 
 ## Known limitations
 
-- Builds are ad-hoc signed with Hardened Runtime but not yet signed with an Apple Developer ID or notarized.
+- Releases are self-signed with Hardened Runtime but not yet signed with an Apple Developer ID or notarized.
 - The installer verifies the SHA-256 published in the same GitHub release; it cannot detect a compromised release.
 - Usage comes from the services' internal endpoints, which can change without notice.

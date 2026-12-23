@@ -1,8 +1,8 @@
 # 배포·운영 절차
 
-## Rust preview transition
+## Swift to Rust transition (2.0.3)
 
-Before any release, build both Darwin targets with the pinned Cargo.lock, verify signatures and notarization, test the packaged app in isolation and keep the approved Swift ZIP and its SHA-256. Run `scripts/ai_usage_upgrade_test.sh "/Applications/AI Usage.app" "dist/AI Usage.app"` with trusted bundles. This copies both versions to a temporary destination and verifies both swaps without quitting or opening installed apps.
+Before a release, build both Darwin targets with the pinned Cargo.lock, verify the signature, test the packaged app in isolation and keep the approved Swift ZIP and its SHA-256. Run `scripts/ai_usage_upgrade_test.sh "/Applications/AI Usage.app" "dist/AI Usage.app"` with trusted bundles. This copies both versions to a temporary destination and verifies both swaps without quitting or opening installed apps.
 
 After approval, retain the same bundle ID and asset names so the Swift updater can install the pinned tag. Disable the old translator login item only with permission. For rollback, select the last approved Swift tag using the installer’s AIUSAGE_VERSION variable, verify the bundle and recheck status, MCP and dashboard updates. Re-enable the previous translator only after quitting the Rust app. The Swift app cannot merge newer translation totals back into Quick Translator. Retain both histories. Do not roll out automatically until migration and recovery have been observed on the intended machines.
 
@@ -64,13 +64,16 @@ macOS 메뉴 막대 앱(SwiftPM, Xcode 없이 Command Line Tools로 빌드). 소
   터미널에서 직접 실행해 표준 에러를 본다. `AIUSAGE_DEBUG_LOGIN=claude|codex`를 주면 시작하자마자 해당 로그인 창이 열린다.
 - 새 사용자 첫 실행 흉내: `open -n "/Applications/AI Usage.app" --args -onboarded NO -connectedClaude NO -connectedCodex NO -connection.claude none -connection.codex none`
   (실행 인자라 저장된 설정은 바뀌지 않는다. 테스트 후 인자 없이 다시 실행해 둔다.)
-- 서명 인증서가 없어 임시(ad-hoc) 서명이지만 강화된 런타임(`--options runtime`)은 켜져 있다. 빌드 후
+- `~/.config/ai_usage_signing`(폴더 700, 파일 600)이 있는 맥에서는 `build-app.sh`가 그 안의 고정 인증서로 서명한다.
+  앱 신원이 빌드마다 같아 손쉬운 사용 권한이 업데이트 뒤에도 유지된다. 이 폴더를 잃으면 새 인증서를 만들고 권한을 다시 켜야 한다.
+  폴더 안의 파일은 비밀값이다. 저장소·릴리스에 넣지 않는다. 릴리스도 이 인증서로 서명한다(자체 서명, 공증 없음). 키체인의 번역 key는 업데이트 뒤 한 번 더 확인을 물을 수 있다.
+- 이 폴더도 Developer ID도 없으면 임시(ad-hoc) 서명이지만 강화된 런타임(`--options runtime`)은 켜져 있다. 빌드 후
   `codesign -dvv "dist/AI Usage.app"`의 flags에 `runtime`이 있어야 한다.
 - main 브랜치는 강제 푸시·삭제가 막혀 있다(관리자 포함). 기록을 고쳐 쓰지 말고 새 커밋으로 고친다.
 - 번들 ID는 `com.sean.aiusage`로 고정이다. `build-app.sh`는 다른 `BUNDLE_ID`가 주어지면 빌드를 거부한다.
 - "로그인하면 자동 실행"은 `/Applications`·`~/Applications`에서 실행 중일 때만 켤 수 있다(`LoginItem.swift`).
   빌드 폴더·DMG·임시 폴더에서 켜면 그 경로가 로그인 항목에 남아 깨지기 때문. 테스트할 땐 설치본에서 켠다.
-- 서명 인증서가 없어 임시(ad-hoc) 서명이다. 배포는 한 줄 설치가 기본이고, DMG는 "그래도 열기" 절차가 필요하다.
+- Apple 개발자 인증서가 없어 공증하지 않는다. 배포는 한 줄 설치가 기본이고, DMG는 "그래도 열기" 절차가 필요하다.
 - 웹 로그인 팝업(Google 등)은 별도 창으로 열어야 한다. 로그인 창을 팝업 주소로 이동시키면 흰 화면에서 멈춘다.
 - 테스트는 실제 키체인·`~/.codex`·사용자 설정을 읽지 않는다(가짜 백엔드·가짜 시계·임시 폴더·`AppSettings.forTesting()`).
   위험한 입력은 `Tests/regression.swift`의 probe로 별도 프로세스에서 돌린다. 테스트를 추가할 때도 이 원칙을 지킨다.

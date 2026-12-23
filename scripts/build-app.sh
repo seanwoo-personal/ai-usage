@@ -4,6 +4,7 @@
 # Optional environment variables:
 #   VERSION          app version (default 1.0.0)
 #   SIGN_IDENTITY    "Developer ID Application: Name (TEAMID)" — omit for ad-hoc signing
+#   LOCAL_SIGNING    folder with the fixed local certificate (default ~/.config/ai_usage_signing); ad-hoc if absent
 #   NOTARY_PROFILE   keychain profile created with `xcrun notarytool store-credentials` — enables notarization
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -22,6 +23,7 @@ if [[ -n "${BUNDLE_ID:-}" && "${BUNDLE_ID}" != "$APP_BUNDLE_ID" ]]; then
   exit 1
 fi
 BUNDLE_ID="$APP_BUNDLE_ID"
+LOCAL_SIGNING="${LOCAL_SIGNING:-$HOME/.config/ai_usage_signing}"
 DIST=dist
 APPDIR="$DIST/$APP.app"
 SLUG="AI-Usage"
@@ -80,6 +82,14 @@ cp scripts/install.sh "$APPDIR/Contents/Resources/install.sh"
 echo "▸ Signing…"
 if [[ -n "${SIGN_IDENTITY:-}" ]]; then
   codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APPDIR"
+elif [[ -f "$LOCAL_SIGNING/cert.pem" ]]; then
+  # A fixed self-signed certificate keeps the app's identity across builds, so macOS keeps
+  # its privacy permissions after an update. It proves nothing about the developer.
+  KEYCHAIN="$LOCAL_SIGNING/ai_usage_signing.keychain-db"
+  security unlock-keychain -p "$(cat "$LOCAL_SIGNING/keychain_password")" "$KEYCHAIN"
+  LEAF="$(openssl x509 -in "$LOCAL_SIGNING/cert.pem" -noout -fingerprint -sha1 | sed 's/.*=//;s/://g')"
+  codesign --force --options runtime --keychain "$KEYCHAIN" --sign "$LEAF" "$APPDIR"
+  echo "  (고정 자체 서명: 빌드마다 앱 신원이 같아요. 개발자 신원은 증명되지 않아요.)"
 else
   codesign --force --options runtime --sign - "$APPDIR"   # hardened runtime even without a certificate
   echo "  (임시 서명 + 강화된 런타임: 파일 무결성만 확인되고 개발자 신원은 증명되지 않아요. SIGN_IDENTITY 로 Developer ID 서명 가능)"

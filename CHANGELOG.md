@@ -5,13 +5,19 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Rust preview
+## [2.0.3] - 2026-12-23
+
+First public release of the Rust app. Versions 2.0.0 to 2.0.2 were local builds.
+
+### Added
+- Combine Claude and Codex quotas, Mac status and Korean streaming translation in one app. The Quick Translator Keychain item, shortcut and monthly history are reused.
+- Translation can be started with `quicktranslate://translate`. The app asks before it sends any text this way.
+- Request Accessibility access at launch when the translation shortcut is a bare F3 to F6 key and access is missing. macOS may not show its dialog; if so, add AI Usage in System Settings.
+
+### Changed
+- Rebuild the app with Rust and AppKit, keeping the 1.7.5 look, bundle ID, status file (schema v1), stdio MCP and pinned installer.
 - Menu bar: usage and system readings are now one item in a fixed order (CPU, GPU, RAM, SSD, temperature, network, Claude/Codex), so other apps' icons can no longer sit between them. Clicking a reading still opens its own details; the readings can no longer be ⌘-dragged separately.
-- Build AI Usage with Rust and AppKit. Keep the Swift implementation as a regression reference.
-- Combine Claude and Codex quotas, Mac status and Korean streaming translation. Reuse the translator Keychain item, shortcut and monthly history.
-- Retain schema v1, half-second status writes, stdio MCP and the pinned installer. Add isolated UI and rollback checks.
-- The preview has no Developer ID signature or notarization. No release or automatic rollout has occurred.
-- Restore the 1.7.5 look in the Rust preview: two-line menu bar items with provider logos and colours, usage cards with bars and the even-pace tick, the footer "설정 · 사용 안내 · 종료" ("Settings · Guide · Quit"), inline settings, Stats-style detail popovers, the first-run guide (also from "사용 안내"), the new-version banner and loading spinners, the web login header, and the Quick Translator panel. "지금 번역 (⌃⌥T)" / "Translate now" moves into the settings' translation group; the update button reads "지금 확인" / "Check now" as in 1.7.5.
+- Sign releases with a fixed self-signed certificate instead of an ad-hoc signature, so the app keeps one identity across updates. It does not prove who the developer is, and the app is not notarized.
 
 ## [1.7.5] - 2026-12-02
 
@@ -205,7 +211,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 - First public release: menu bar usage for Claude and Codex, web or CLI login, first-run guide, one-line installer.
 
-[Unreleased]: https://github.com/seanwoo-personal/ai-usage/compare/v1.7.5...HEAD
+[Unreleased]: https://github.com/seanwoo-personal/ai-usage/compare/v2.0.3...HEAD
+[2.0.3]: https://github.com/seanwoo-personal/ai-usage/compare/v1.7.5...v2.0.3
 [1.7.5]: https://github.com/seanwoo-personal/ai-usage/compare/v1.7.4...v1.7.5
 [1.7.4]: https://github.com/seanwoo-personal/ai-usage/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/seanwoo-personal/ai-usage/compare/v1.7.2...v1.7.3
